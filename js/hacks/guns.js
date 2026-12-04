@@ -1,271 +1,3 @@
-/*tech.tech.push({
-		name: "op wave",
-		description: "give tech for op wave",
-		maxCount: 1,
-		count: 0,
-		frequency: 1,
-		frequencyDefault: 1,
-		isSkin: false,
-		allowed() {
-			return true;
-		},
-		requires: "",
-		effect() {
-			m.setField("negative mass")
-			b.giveGuns("wave")
-			var t=[
-			"heuristics",
-			"heuristics",
-			"heuristics",
-			"heuristics",
-			"heuristics",
-			"heuristics",
-			"heuristics",
-			"heuristics",
-			"heuristics",
-			"field coupling",
-			"field coupling",
-			"field coupling",
-			"field coupling",
-			"field coupling",
-			"field coupling",
-			"field coupling",
-			"field coupling",
-			"field coupling",
-			"gauge",
-			"gauge",
-			"gauge",
-			"gauge",
-			"gauge",
-			"gauge",
-			"gauge",
-			"gauge",
-			"gauge",
-			"fragmentation",
-			"fragmentation",
-			"fragmentation",
-			"fragmentation",
-			"fragmentation",
-			"fragmentation",
-			"fragmentation",
-			"fragmentation",
-			"fragmentation",
-			"nuclear transmutation",
-			"nuclear transmutation",
-			"nuclear transmutation",
-			"nuclear transmutation",
-			"nuclear transmutation",
-			"nuclear transmutation",
-			"nuclear transmutation",
-			"nuclear transmutation",
-			"nuclear transmutation",
-			"anti-shear topology",
-			"anti-shear topology",
-			"anti-shear topology",
-			"reaction inhibitor",
-			"reaction inhibitor",
-			"reaction inhibitor",
-			"amplitude",
-			"amplitude",
-			"amplitude",
-			"nitinol",
-			"gun turret",
-			"Higgs mechanism",
-			"Newtons 1st law",
-			"mass driver",
-			"MACHO",
-			"axion",
-			"dark star",
-			"ablative drones",
-			"non-Newtonian armor",
-			"piezoelectricity",
-			"quantum immortality",
-			"perturbation theory",
-			"mass production",
-			"exciton",
-			"paradigm shift",
-			"unified field theory",
-			"virtual particles",
-			"residual dipolar coupling",
-			"irradiated nails",
-			"1s half-life",
-			"frequency",
-			"phonon",
-			"mechanical resonance",
-			"sympathetic resonance",
-			"radioactive contamination",
-			"ricochet",
-			"capacitor bank",
-			"tessellation",
-			"radiactive equilibrium",
-			"inertial mass",
-			"propagation",
-			"propagation",
-			"propagation",
-			"propagation",
-			"propagation",
-			"propagation",
-			"propagation",
-			"propagation",
-			"propagation",
-			"isotropic",
-			"inductive charging",
-
-			]
-			for(var i=0;i<t.length;i++){
-				tech.giveTech(t[i])
-			}
-		},
-		remove() {}
-})*/
-let oldGunCheck = tech.haveGunCheck;
-tech.haveGunCheck = (name, needActive = true) => {
-  if (name == "grenades") return oldGunCheck("grenades", needActive) || oldGunCheck("grenade blaster", needActive)
-  return oldGunCheck(name, needActive)
-}
-
-var q = 0;
-let healingInterval = null;
-tech.regen = false;
-tech.tech.splice(1, 0, {
-	name: "nuclear energy",
-	description: "<strong>Infinite</strong> <strong class='color-f'>energy</strong><br><strong>+1000000%</strong> <strong class='color-d'>damage</strong>",
-	maxCount: 1,
-	count: 0,
-	frequency: 1,
-	frequencyDefault: 1,
-	allowed() {
-		return !tech.isCrouchRegen
-	},
-	requires: "not inductive charging",
-	damage: 10001,
-	effect() {
-		/*tech.isDamageAfterKillNoRegen = true;
-		tech.regen=true;
-		m.regenEnergy = function () {
-			if (m.immuneCycle < m.cycle && m.fieldCDcycle < m.cycle) m.energy += ((10000)+1) * m.fieldRegen;
-			if (m.energy < 0) m.energy = 0
-		}*/
-		Object.defineProperty(m, "energy", {
-			get: () => {return m.maxEnergy},
-			set: () => {}
-		})
-		tech.damage *= this.damage
-		//q=m.defense;
-		//m.defense=1
-	},
-	remove() {
-		if (this.count) tech.damage /= this.damage
-		m.regenEnergy = m.regenEnergyDefault
-		//m.defense=q
-		tech.isDamageAfterKillNoRegen = false;
-	}
-})
-
-tech.hydrogen = false
-
-tech.tech.push({
-	name: "hydrogen gas",
-	description: "<strong>flamethrower</strong> uses <strong class='color-worm'>hydrogen</strong> from the air to create infinite fire",
-	isGunTech: true,
-	maxCount: 1,
-	count: 0,
-	frequency: 1,
-	frequencyDefault: 1,
-	allowed() {
-		return tech.haveGunCheck("flamethrower");
-	},
-	requires: "flamethrower",
-	effect() {
-		tech.hydrogen = true;
-		b.guns[14].ammoPack = Infinity
-	    b.guns[14].recordedAmmo = b.guns[i].ammo
-		b.guns[14].ammo = Infinity
-		simulation.updateGunHUD();
-	},
-	remove() {
-	 	if (tech.hydrogen) {
-            tech.hydrogen = false;
-            b.guns[14].ammoPack = b.guns[14].defaultAmmoPack;
-            if (b.guns[14].recordedAmmo) b.guns[14].ammo = b.guns[14].recordedAmmo
-            simulation.updateGunHUD();
-        }
-        tech.hydrogen = false;
-        if (b.guns[14].ammo === Infinity) b.guns[14].ammo = 0
-	}
-})
-
-tech.tech.push({
-	name: "machine gun",
-	description: "5x <strong><em>fire rate</em></strong> on <strong class='color-dup' style='letter-spacing: 4px;'>blaster</strong>",
-	isGunTech: true,
-	maxCount: 1,
-	count: 0,
-	frequency: 1,
-	frequencyDefault: 1,
-	allowed() {
-		return tech.haveGunCheck("blaster");
-	},
-	requires: "blaster",
-	effect() {
-		tech.machineGun = true;
-	},
-	remove() {
-        tech.machineGun = false;
-	}
-})
-
-tech.tech.splice(10, 0, {
-	name: "natural regeneration",
-	description: "they have it in <strong>Minecraft</strong>, now they have it in <strong>n-gon</strong><br>Regenerate <strong>5%</strong> of your <strong class='color-h'>health</strong> every second",
-	maxCount: 1,
-	count: 0,
-	frequency: 1,
-	frequencyDefault: 1,
-	allowed() {
-		return tech.regen == false;
-	},
-	requires: "not supernatural regeneration",
-	effect() {
-		tech.regen = true;
-		healingInterval = window.setInterval(function() {
-			if(m.health < m.maxHealth && m.immuneCycle < m.cycle){
-				m.addHealth(0.05 * m.maxHealth);
-			}
-		}, 1000)
-	},
-	remove() {
-		window.clearInterval(healingInterval);
-		tech.regen = false;
-	}
-})
-tech.tech.splice(10, 0, {
-	name: "supernatural regeneration",
-	description: "Regenerate <strong>50%</strong> of your <strong class='color-h'>health</strong> every second",
-	maxCount: 1,
-	count: 0,
-	frequency: 0.1,
-	frequencyDefault: 0.1,
-	allowed() {
-		return tech.regen == false;
-	},
-	requires: "not natural regeneration",
-	effect() {
-		tech.regen = true;
-		healingInterval = window.setInterval(function() {
-			if(m.health < m.maxHealth && m.immuneCycle < m.cycle){
-				m.addHealth(0.5 * m.maxHealth);
-			}
-		}, 1000)
-	},
-	remove() {
-		window.clearInterval(healingInterval);
-		tech.regen = false;
-	}
-})
-
-tech.machineGun = false
-
 b.guns.push({
 	name: "blaster", //2
 	// description: `fire <strong>3</strong> balls in a wide arc<br>balls <strong>bounce</strong> with no momentum loss<br><strong>9</strong> balls per ${powerUps.orb.ammo()}`,
@@ -344,7 +76,7 @@ b.blaster = (where, angle, velocity, radius) => {
 					x: this.position.x,
 					y: this.position.y,
 					radius: 30,
-					color: "rgba(255,25,0,0.6)",
+					color: "rgba(255, 25, 0, 0.6)",
 					time: simulation.drawTime
 				});
 			}
@@ -377,7 +109,7 @@ b.guns.push({
 			b.grenade({
 				x: m.pos.x + 30 * Math.cos(dir),
 				y: m.pos.y + 30 * Math.sin(dir)
-			},dir,0.93)
+			}, dir, 0.93)
 			dir += SPREAD;
 		}
 	}
@@ -436,7 +168,7 @@ b.flame = function (speed = 0, dir = m.angle + Math.PI * 2 * Math.random(), wher
         classType: "bullet",
         collisionFilter: {
             category: cat.bullet,
-            mask: cat.map | cat.body | cat.mob | cat.mobBullet | cat.mobShield //self collide
+            mask: cat.map | cat.body | cat.mob | cat.mobBullet | cat.mobShield // self collide
         },
         minDmgSpeed: 0,
         lockedOn: null,
@@ -448,7 +180,7 @@ b.flame = function (speed = 0, dir = m.angle + Math.PI * 2 * Math.random(), wher
 		do() {
 			ctx.beginPath();
 			ctx.arc(this.position.x, this.position.y, 11 * SCALE, 0, 2 * Math.PI);
-			ctx.fillStyle = "rgba(255,155,0,0.5)";
+			ctx.fillStyle = "rgba(255, 155, 0, 0.5)";
 			ctx.fill();
 			this.torque += this.inertia * this.spin
         }
@@ -471,7 +203,7 @@ b.flame = function (speed = 0, dir = m.angle + Math.PI * 2 * Math.random(), wher
 b.bulletDraw = function() {
     ctx.beginPath();
 	for (let i = 0, len = bullet.length; i < len; i++) {
-		if (bullet[i].noDraw) continue;
+		if (bullet[i].noDraw) continue; // added noDraw parameter
         let vertices = bullet[i].vertices;
         ctx.moveTo(vertices[0].x, vertices[0].y);
         for (let j = 1; j < vertices.length; j += 1) {
@@ -484,44 +216,34 @@ b.bulletDraw = function() {
 }
 
 b.guns.push({
-	name: "boost", //2
-	// description: `fire <strong>3</strong> balls in a wide arc<br>balls <strong>bounce</strong> with no momentum loss<br><strong>9</strong> balls per ${powerUps.orb.ammo()}`,
-	descriptionFunction() {
-		return `apply boost`
-	},
+	name: "boost",
+	descriptionFunction: () => "apply boost",
 	ammo: 0,
 	ammoPack: Infinity,
 	have: false,
-	// num: 5,
-	do() { },
+	do: () => { },
 	fire() {
 		powerUps.boost.effect();
 	}
 })
 
 b.guns.push({
-	name: "aotv", //2
-	// description: `fire <strong>3</strong> balls in a wide arc<br>balls <strong>bounce</strong> with no momentum loss<br><strong>9</strong> balls per ${powerUps.orb.ammo()}`,
-	descriptionFunction() {
-		return `teleport to mouse cursor`
-	},
+	name: "aotv",
+	descriptionFunction: () =>"teleport to mouse cursor",
 	ammo: 0,
 	ammoPack: Infinity,
 	have: false,
-	// num: 5,
 	do() { },
 	fire() {
 		//m.fireCDcycle = m.cycle + Math.floor((m.crouch ? 10 : 5) * b.fireCDscale);// cool down
 		Matter.Body.setPosition(player, simulation.mouseInGame);
 	}
 })
-//b.guns.splice(3,0,{
+
+//b.guns.splice(3, 0, {
 b.guns.push({
-	name: "hyperion", //2
-	// description: `fire <strong>3</strong> balls in a wide arc<br>balls <strong>bounce</strong> with no momentum loss<br><strong>9</strong> balls per ${powerUps.orb.ammo()}`,
-	descriptionFunction() {
-		return `hyperion from hypixel skyblock`
-	},
+	name: "hyperion",
+	descriptionFunction: () => "hyperion from hypixel skyblock",
 	ammo: 0,
 	ammoPack: Infinity,
 	have: false,
@@ -531,15 +253,15 @@ b.guns.push({
 	fire() {
 		var where=m.pos
 		var radius=300
-		var color="rgba(255,25,0,0.6)"
+		var color="rgba(255, 25, 0, 0.6)"
 		m.fireCDcycle = m.cycle + Math.floor((m.crouch ? 23 : 15) * b.fireCDscale)/3;// cool down
 		//m.fireCDcycle*=0.9
 		Matter.Body.setVelocity(player, { //keep player frozen
 			x: 0,
 			y: -55 * player.mass * simulation.g //undo gravity before it is added
 		});
-		Matter.Body.setPosition(player, {x:player.position.x+1000/3*Math.cos(m.angle),y:player.position.y+1000/3*Math.sin(m.angle)});
-		where = {x:where.x+1000/3*Math.cos(m.angle),y:where.y+1000/3*Math.sin(m.angle)}
+		Matter.Body.setPosition(player, {x: player.position. x + 1000 / 3 * Math.cos(m.angle), y: player.position.y + 1000 / 3 * Math.sin(m.angle)});
+		where = {x: where.x + 1000 / 3 * Math.cos(m.angle), y: where.y + 1000 / 3 * Math.sin(m.angle)}
 		/*
 		//player.position.x+=100/3*Math.cos(m.angle);
 		//player.position.y+=100/3*Math.sin(m.angle);
@@ -553,7 +275,7 @@ b.guns.push({
 			window.setTimeout(function(){
 			m.defense/=2
 			d=false
-			},1000)
+			}, 1000)
 		}*/
 
 
@@ -574,7 +296,7 @@ b.guns.push({
 			x: where.x,
 			y: where.y,
 			radius: alertRange,
-			color: "rgba(100,20,0,0.03)",
+			color: "rgba(100, 20, 0, 0.03)",
 			time: simulation.drawTime
 		});
 
@@ -590,7 +312,7 @@ b.guns.push({
 					mob[i].damage(dmg * damageScale * m.dmgScale);
 					mob[i].locatePlayer();
 					knock = Vector.mult(Vector.normalise(sub), -Math.sqrt(dmg * damageScale) * mob[i].mass * (mob[i].isBoss ? 0.003 : 0.01));
-					knock={x:0,y:0}
+					knock={x: 0, y: 0}
 					if (tech.isStun) {
 						mobs.statusStun(mob[i], 30)
 					} else if (!mob[i].isInvulnerable) {
@@ -602,7 +324,7 @@ b.guns.push({
 				} else if (!mob[i].seePlayer.recall && dist < alertRange) {
 					mob[i].locatePlayer();
 					knock = Vector.mult(Vector.normalise(sub), -Math.sqrt(dmg * damageScale) * mob[i].mass * (mob[i].isBoss ? 0 : 0.006));
-					knock={x:0,y:0}
+					knock={x: 0, y: 0}
 					if (tech.isStun) {
 						mobs.statusStun(mob[i], 30)
 					} else if (!mob[i].isInvulnerable) {
@@ -617,12 +339,12 @@ b.guns.push({
 			m.addHealth(m.maxHealth)
 			window.setTimeout(function(){
 				b.guns[16].canHeal = true;
-			},10000 / (simulation.difficultyMode))
+			}, 10000 / (simulation.difficultyMode))
 			simulation.drawList.push({ //add dmg to draw queue
 				x: where.x,
 				y: where.y,
 				radius: (radius*1.1),
-				color: "rgba(221, 66, 245,0.9)",
+				color: "rgba(221, 66, 245, 0.9)",
 				time: simulation.drawTime
 			});
 		}
@@ -630,15 +352,11 @@ b.guns.push({
 })
 
 b.guns.push({
-	name: "thanos snap", //2
-	// description: `fire <strong>3</strong> balls in a wide arc<br>balls <strong>bounce</strong> with no momentum loss<br><strong>9</strong> balls per ${powerUps.orb.ammo()}`,
-	descriptionFunction() {
-		return `kill half of the alive mobs`
-	},
+	name: "thanos snap",
+	descriptionFunction: () => "randomly kill half of the alive mobs",
 	ammo: 0,
 	ammoPack: Infinity,
 	have: false,
-	// num: 5,
 	do() { },
 	fire() {
 		m.fireCDcycle = m.cycle + Math.floor((m.crouch ? 23 : 15) * b.fireCDscale); // cooldown
@@ -658,15 +376,11 @@ b.guns.push({
 	}
 })
 b.guns.push({
-	name: "heal", //2
-	// description: `fire <strong>3</strong> balls in a wide arc<br>balls <strong>bounce</strong> with no momentum loss<br><strong>9</strong> balls per ${powerUps.orb.ammo()}`,
-	descriptionFunction() {
-		return `heal`
-	},
+	name: "heal",
+	descriptionFunction: () => "heal",
 	ammo: 0,
 	ammoPack: Infinity,
 	have: false,
-	// num: 5,
 	do() { },
 	fire() {
 		//m.fireCDcycle = m.cycle + Math.floor((m.crouch ? 23 : 15) * b.fireCDscale)/2;// cool down
@@ -674,15 +388,11 @@ b.guns.push({
 	}
 })
 b.guns.push({
-	name: "op", //2
-	// description: `fire <strong>3</strong> balls in a wide arc<br>balls <strong>bounce</strong> with no momentum loss<br><strong>9</strong> balls per ${powerUps.orb.ammo()}`,
-	descriptionFunction() {
-		return `teleport to mouse and kill everything around you`
-	},
+	name: "op",
+	descriptionFunction: () => "teleport to mouse and kill everything around you",
 	ammo: 0,
 	ammoPack: Infinity,
 	have: false,
-	// num: 5,
 	do() { },
 	fire() {
 		m.fireCDcycle = m.cycle + Math.floor((m.crouch ? 23 : 15) * b.fireCDscale)/2;// cool down
@@ -693,7 +403,7 @@ b.guns.push({
 			x: simulation.mouseInGame.x,
 			y: simulation.mouseInGame.y,
 			radius: 300,
-			color: "rgba(255,25,0,0.2)",
+			color: "rgba(255, 25, 0, 0.2)",
 			time: simulation.drawTime
 		});
 		for (let i = 0, len = mob.length; i < len; ++i) {
@@ -701,7 +411,7 @@ b.guns.push({
 				sub = Vector.sub(simulation.mouseInGame, mob[i].position);
 				dist = Vector.magnitude(sub) - mob[i].radius;
 				if (dist < 300) {
-					mob[i].damage(Infinity,true);
+					mob[i].damage(Infinity, true);
 				}
 			}
 		}
