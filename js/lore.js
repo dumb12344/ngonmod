@@ -1,32 +1,55 @@
+"use strict";
+const speechHandler = {
+    voices: [],
+    init: function () {
+        if (!window.speechSynthesis) return //some browsers don't have speech
+        const load = () => { this.voices = window.speechSynthesis.getVoices(); };
+        window.speechSynthesis.onvoiceschanged = load;
+        load();
+    },
+    //voice names in order of quality for each accent
+    library: {
+        'us': { lang: 'en-US', names: ['Jenny', 'Aria', 'Guy', 'Google US English', 'Samantha'] },
+        'uk': { lang: 'en-GB', names: ['Sonia', 'Libby', 'Ryan', 'Google UK English', 'Serena'] },
+        'au': { lang: 'en-AU', names: ['Natasha', 'William', 'Google Australian English', 'Karen'] },
+        'in': { lang: 'en-IN', names: ['Neerja', 'Prabhat', 'Google India English', 'Rishi', 'Veena'] },
+        'ca': { lang: 'en-CA', names: ['Clara', 'Liam', 'Google Canada English', 'Linda', 'Moira'] },
+    },
+    pickVoice(type = 'uk') { //best named voice for the accent, then any voice with the same language, or undefined for the system default
+        if (this.voices.length === 0 && window.speechSynthesis) this.voices = window.speechSynthesis.getVoices();
+        const config = this.library[type] || this.library['uk'];
+        for (let name of config.names) {
+            const voice = this.voices.find(v => v.name.includes(name));
+            if (voice) return voice
+        }
+        return this.voices.find(v => v.lang.startsWith(config.lang));
+    },
+    /**
+     * @param {string} say - The text to speak
+     * @param {string} type - us, uk, au, in, ca
+     */
+    speech: function (say, type = 'uk') {
+        if (!window.speechSynthesis) return
+        const utterance = new SpeechSynthesisUtterance(say);
+        utterance.rate = 0.95;
+        utterance.volume = 0.5;
+        utterance.voice = this.pickVoice(type)
+        window.speechSynthesis.speak(utterance);
+    }
+};
+speechHandler.init();
+
 const lore = {
     techCount: 0,
     techGoal: 7,
     setTechGoal() {
         this.techGoal = Math.max(1, Math.floor(8 - 1.5 * simulation.difficultyMode))
     },
-    talkingColor: "#dff", //set color of graphic on level.null
+    talkingColor: "#dff", //set color of graphic on level.maps.null
     isSpeech: false,
     testSpeechAPI() {
-        if ('speechSynthesis' in window) { // Synthesis support. Make your web apps talk!
-            lore.isSpeech = true
-            // const utterance = new SpeechSynthesisUtterance("test");
-            // utterance.volume = 0; // 0 to 1
-            // speechSynthesis.speak(utterance);
-            // utterance.onerror = () => { //if speech doesn't work
-            //     lore.isSpeech = false
-            // }
-            // speechFrozen = setTimeout(() => { // speech frozen after 15 seconds of no end
-            //     console.log('speech frozen')
-            //     lore.isSpeech = false
-            // }, 5000);
-            // utterance.onend = () => {
-            //     clearTimeout(speechFrozen);
-            // }
-        } else {
-            lore.isSpeech = false
-        }
+        lore.isSpeech = 'speechSynthesis' in window //lore.say turns this off if speech errors or freezes
     },
-    rate: 1, //   //utterance.rate = 1; // 0.1 to 10
     nextSentence() {
         if (m.alive && !simulation.isCheating) {
             lore.sentence++
@@ -38,92 +61,137 @@ const lore = {
         if (localSettings.isAllowed) localStorage.setItem("localSettings", JSON.stringify(localSettings)); //update local storage
         document.getElementById("control-testing").style.visibility = (localSettings.loreCount === 0) ? "hidden" : "visible"
         // document.getElementById("experiment-button").style.visibility = (localSettings.loreCount === 0) ? "hidden" : "visible"
-        simulation.makeTextLog(`<span class='color-var'>lore</span>.unlockTesting()`, Infinity);
+        simulation.inGameConsole(`<span class='color-var'>lore</span>.unlockTesting()`, Infinity);
 
         sound.portamento(50)
         sound.portamento(83.333)
         sound.portamento(166.666)
     },
-    trainer: {
-        color: "#f20",
-        voice: undefined,
-        text: function (say) {
-            simulation.makeTextLog(`input.audio(<span style="color:#888; font-size: 70%;">${(Date.now() / 1000).toFixed(0)} s</span>)<span class='color-symbol'>:</span> "<span style="color:${this.color};">${say}</span>"`, Infinity);
-            lore.talkingColor = this.color
+    say(speaker, say) { //show and speak one sentence, then move on to the next sentence
+        if (level.levels[level.onLevel] !== undefined) return //only talk if on the lore level (which is undefined because it is popped out of the level.levels array)
+        simulation.inGameConsole(`input.audio(<span style="color:#888; font-size: 70%;">${(Date.now() / 1000).toFixed(0)} s</span>)<span class='color-symbol'>:</span> "<span style="color:${speaker.color};">${say}</span>"`, Infinity);
+        lore.talkingColor = speaker.color
+        if (!lore.isSpeech) {
+            setTimeout(() => { lore.nextSentence() }, speaker.silentDelay);
+            return
+        }
+        const utterance = new SpeechSynthesisUtterance(say);
+        utterance.volume = 0.8; // 0 to 1
+        utterance.voice = speechHandler.pickVoice(speaker.accent)
+        let isDone = false
+        const next = (delay) => { //move on only once per sentence, even if speech errors, freezes, and then ends late
+            if (isDone) return
+            isDone = true
+            clearTimeout(speechFrozen)
+            if (delay) {
+                setTimeout(() => { lore.nextSentence() }, delay);
+            } else {
+                lore.nextSentence()
+            }
+        }
+        const speechFrozen = setTimeout(() => { // speech frozen after 20 seconds of no end
+            console.log('speech frozen') // eslint-disable-line no-console
+            lore.isSpeech = false
+            next(0)
+        }, 20000);
+        utterance.onerror = () => { //if speech doesn't work
+            lore.isSpeech = false
+            next(2000)
+        }
+        const startTime = Date.now();
+        utterance.onend = () => next(Date.now() - startTime < 100 ? 2000 : 0) //ending in under 100ms means it was likely skipped or muted
+        speechSynthesis.speak(utterance);
+    },
+    trainingTimeout: null,
+    trainingFrozenTimeout: null,
+    trainingSpeechId: 0,
+    isTrainingSpeaking: false,
+    trainingUtterance: null,
+    stopTrainingSpeech() {
+        lore.trainingSpeechId++;
+        if (lore.trainingTimeout) {
+            clearTimeout(lore.trainingTimeout);
+            lore.trainingTimeout = null;
+        }
+        if (lore.trainingFrozenTimeout) {
+            clearTimeout(lore.trainingFrozenTimeout);
+            lore.trainingFrozenTimeout = null;
+        }
+        if (lore.isTrainingSpeaking && typeof window !== "undefined" && window.speechSynthesis) {
+            window.speechSynthesis.cancel();
+        }
+        lore.isTrainingSpeaking = false;
+        lore.trainingUtterance = null;
+    },
+    sayTraining(speaker, say, delay = 0, onEnd = null) {
+        lore.stopTrainingSpeech();
+        const speechId = lore.trainingSpeechId;
+        const onLevel = level.levels[level.onLevel];
+        const isStillActive = () => speechId === lore.trainingSpeechId && m.alive && !simulation.onTitlePage && level.levels[level.onLevel] === onLevel;
+        if (!say) return;
+        let isFinished = false;
+        const finish = () => {
+            if (isFinished) return;
+            isFinished = true;
+            if (speechId !== lore.trainingSpeechId) return;
+            if (lore.trainingFrozenTimeout) {
+                clearTimeout(lore.trainingFrozenTimeout);
+                lore.trainingFrozenTimeout = null;
+            }
+            lore.isTrainingSpeaking = false;
+            lore.trainingUtterance = null;
+            if (onEnd && isStillActive()) onEnd();
+        };
+        if (typeof window === "undefined" || !('speechSynthesis' in window)) {
+            if (onEnd) lore.trainingTimeout = setTimeout(() => { lore.trainingTimeout = null; finish(); }, delay);
+            return;
+        }
+        const speak = () => {
+            lore.trainingTimeout = null;
+            if (!isStillActive()) return;
+            if (simulation.paused && !simulation.isChoosing) {
+                lore.trainingTimeout = setTimeout(speak, 250);
+                return;
+            }
             const utterance = new SpeechSynthesisUtterance(say);
-            utterance.lang = "en-AU" //"en-IN"; //de-DE  en-GB  fr-FR  en-US en-AU
-            utterance.volume = 0.2; // 0 to 1
-            speechSynthesis.speak(utterance);
-        },
+            utterance.volume = 0.8;
+            utterance.voice = speechHandler.pickVoice(speaker.accent);
+            utterance.onend = finish;
+            utterance.onerror = finish;
+            lore.isTrainingSpeaking = true;
+            lore.trainingUtterance = utterance;
+            lore.trainingFrozenTimeout = setTimeout(finish, 15000);
+            window.speechSynthesis.speak(utterance);
+        };
+        if (delay > 0) {
+            lore.trainingTimeout = setTimeout(speak, delay);
+        } else {
+            speak();
+        }
+    },
+    repeatOnLoreLevel(cycles, action) { //run action every few cycles until the player leaves the lore level or dies
+        simulation.ephemera.push({
+            count: 0,
+            do() {
+                if (level.levels[level.onLevel] !== undefined || !m.alive) {
+                    simulation.removeEphemera(this)
+                } else if (++this.count % cycles === 0) {
+                    action()
+                }
+            },
+        })
     },
     anand: {
         color: "#e0c",
-        voice: undefined,
-        text: function (say) {
-            if (level.levels[level.onLevel] === undefined) { //only talk if on the lore level (which is undefined because it is popped out of the level.levels array)
-                simulation.makeTextLog(`input.audio(<span style="color:#888; font-size: 70%;">${(Date.now() / 1000).toFixed(0)} s</span>)<span class='color-symbol'>:</span> "<span style="color:${this.color};">${say}</span>"`, Infinity);
-                lore.talkingColor = this.color
-                if (lore.isSpeech) {
-                    const utterance = new SpeechSynthesisUtterance(say);
-                    // utterance.voice = lore.anand.voice
-                    utterance.lang = "en-GB" //"en-IN"; //de-DE  en-GB  fr-FR  en-US en-AU
-                    utterance.volume = 0.2; // 0 to 1
-                    // if (lore.rate !== 1) utterance.rate = lore.rate
-                    speechSynthesis.speak(utterance);
-                    utterance.onerror = () => { //if speech doesn't work
-                        lore.isSpeech = false
-                        lore.nextSentence()
-                    }
-                    speechFrozen = setTimeout(() => { // speech frozen after 10 seconds of no end
-                        console.log('speech frozen')
-                        lore.isSpeech = false
-                        lore.nextSentence()
-                    }, 20000);
-                    utterance.onend = () => {
-                        clearTimeout(speechFrozen);
-                        lore.nextSentence()
-                    }
-                } else {
-                    setTimeout(() => {
-                        lore.nextSentence()
-                    }, 3000);
-                }
-            }
-        },
+        accent: "in",
+        silentDelay: 2000, //time between sentences without speech
+        text(say) { lore.say(this, say) },
     },
     miriam: {
         color: "#f20",
-        text: function (say) {
-            if (level.levels[level.onLevel] === undefined) { //only talk if on the lore level (which is undefined because it is popped out of the level.levels array)
-                simulation.makeTextLog(`input.audio(<span style="color:#888; font-size: 70%;">${(Date.now() / 1000).toFixed(0)} s</span>)<span class='color-symbol'>:</span> "<span style="color:${this.color};">${say}</span>"`, Infinity);
-                lore.talkingColor = this.color
-                if (lore.isSpeech) {
-                    utterance = new SpeechSynthesisUtterance(say);
-                    // utterance.voice = lore.anand.voice
-                    utterance.lang = "en-AU";
-                    utterance.volume = 0.2; // 0 to 1
-                    // if (lore.rate !== 1) utterance.rate = lore.rate
-                    speechSynthesis.speak(utterance);
-                    utterance.onerror = () => { //if speech doesn't work
-                        lore.isSpeech = false
-                        lore.nextSentence()
-                    }
-                    speechFrozen = setTimeout(function () { // speech frozen after 10 seconds of no end
-                        console.log('speech frozen')
-                        lore.isSpeech = false
-                        lore.nextSentence()
-                    }, 20000);
-                    utterance.onend = () => {
-                        clearTimeout(speechFrozen);
-                        lore.nextSentence()
-                    }
-                } else {
-                    setTimeout(() => {
-                        lore.nextSentence()
-                    }, 3000);
-                }
-            }
-        },
+        accent: "uk",
+        silentDelay: 3000,
+        text(say) { lore.say(this, say) },
     },
     chapter: 0, //what part of the conversation is playing
     sentence: 0, //what part of the conversation is playing
@@ -355,14 +423,13 @@ const lore = {
             () => {
                 lore.miriam.text("Do we all just do things because we are-")
                 spawn[spawn.fullPickList[Math.floor(Math.random() * spawn.fullPickList.length)]](1000 * (Math.random() - 0.5), -500 + 200 * (Math.random() - 0.5));
-                setInterval(() => {
+                lore.repeatOnLoreLevel(420, () => { //every 7 seconds
                     if (Math.random() < 0.5) {
                         spawn[spawn.fullPickList[Math.floor(Math.random() * spawn.fullPickList.length)]](1000 * (Math.random() - 0.5), -500 + 200 * (Math.random() - 0.5));
-                        level.difficultyIncrease(simulation.difficultyMode)
                     } else {
                         spawn.randomLevelBoss(500 * (Math.random() - 0.5), -500 + 200 * (Math.random() - 0.5))
                     }
-                }, 7000); //every 6 seconds
+                })
             },
             () => {
                 setTimeout(() => {
@@ -590,9 +657,6 @@ const lore = {
                 }, 3000);
             },
             () => {
-                lore.miriam.text("So, we communicate and send power to your satellite with ground based lasers.")
-            },
-            () => {
                 lore.anand.text("During your last attack we analyzed our communications.")
             },
             () => {
@@ -619,22 +683,22 @@ const lore = {
                 function success(position) {
                     const latitude = position.coords.latitude;
                     const longitude = position.coords.longitude;
-                    console.log(`https://www.openstreetmap.org/#map=18/${latitude}/${longitude}`)
-                    console.log(`Latitude: ${latitude} °, Longitude: ${longitude} °`)
+                    console.log(`https://www.openstreetmap.org/#map=18/${latitude}/${longitude}`) // eslint-disable-line no-console
+                    console.log(`Latitude: ${latitude} °, Longitude: ${longitude} °`) // eslint-disable-line no-console
                     lore.miriam.text("We tracked the location down to this Latitude and Longitude:")
-                    simulation.makeTextLog(`Latitude: ${latitude} °, Longitude: ${longitude} °`, Infinity);
-                    simulation.makeTextLog(`https://www.openstreetmap.org/#map=18/${latitude}/${longitude}`, Infinity);
+                    simulation.inGameConsole(`Latitude: ${latitude} °, Longitude: ${longitude} °`, Infinity);
+                    simulation.inGameConsole(`https://www.openstreetmap.org/#map=18/${latitude}/${longitude}`, Infinity);
                 }
 
                 function error() {
-                    console.log('Unable to retrieve your location')
+                    console.log('Unable to retrieve your location') // eslint-disable-line no-console
                     lore.miriam.text("The exact coordinates are blocked.")
                 }
                 if (!navigator.geolocation) {
-                    console.log('Geolocation is not supported')
+                    console.log('Geolocation is not supported') // eslint-disable-line no-console
                     lore.miriam.text("The exact coordinates are blocked.")
                 } else {
-                    console.log('Locating…')
+                    console.log('Locating…') // eslint-disable-line no-console
                     const options = {
                         enableHighAccuracy: true,
                         maximumAge: 30000,
@@ -690,12 +754,9 @@ const lore = {
             },
             () => {
                 lore.miriam.text("Mystery solved!")
-                setInterval(() => {
+                lore.repeatOnLoreLevel(30, () => { //every 1/2 seconds
                     spawn[spawn.fullPickList[Math.floor(Math.random() * spawn.fullPickList.length)]](1000 * (Math.random() - 0.5), -500 + 200 * (Math.random() - 0.5));
-                }, 500); //every 1/2 seconds
-                setInterval(() => {
-                    level.difficultyIncrease(simulation.difficultyMode)
-                }, 5000); //every 5 seconds
+                })
             },
             () => {
                 lore.talkingColor = "#dff";
@@ -769,13 +830,13 @@ const lore = {
             },
             () => {
                 lore.miriam.text("We can spawn power ups with this command:")
-                simulation.makeTextLog(`powerUps.spawn(player.position.x, player.position.y - 100, "heal")`, Infinity);
+                simulation.inGameConsole(`powerUps.spawn(player.position.x, player.position.y - 100, "heal")`, Infinity);
                 powerUps.spawn(player.position.x, player.position.y - 100, "heal")
             },
             () => {
                 setTimeout(() => {
                     lore.miriam.text("or we can make a bunch of them:")
-                    simulation.makeTextLog(`for (let i = 0; i < 100; i++) powerUps.spawn(0, 500, "coupling")`, Infinity);
+                    simulation.inGameConsole(`for (let i = 0; i < 100; i++) powerUps.spawn(0, 500, "coupling")`, Infinity);
                     for (let i = 0; i < 100; i++) powerUps.spawn(5 - 10 * Math.random(), -500 * Math.random(), "coupling")
                 }, 2000);
             },
@@ -798,9 +859,9 @@ const lore = {
                     count++
                     if (mob.length === 0 || count > 3600 + 900 * mob.length) {
                         lore.miriam.text("I'll spawn some more power ups for you.")
-                        simulation.makeTextLog(`for (let i = 0; i < 6; i++) powerUps.spawn(player.position.x, player.position.y - 100, "heal")`, Infinity);
+                        simulation.inGameConsole(`for (let i = 0; i < 6; i++) powerUps.spawn(player.position.x, player.position.y - 100, "heal")`, Infinity);
                         for (let i = 0; i < 6; i++) powerUps.spawn(player.position.x, player.position.y - 100 - i * 20, "heal")
-                        simulation.makeTextLog(`for (let i = 0; i < 10; i++) powerUps.spawn(player.position.x, player.position.y - 100, "ammo")`, Infinity);
+                        simulation.inGameConsole(`for (let i = 0; i < 10; i++) powerUps.spawn(player.position.x, player.position.y - 100, "ammo")`, Infinity);
                         for (let i = 0; i < 10; i++) powerUps.spawn(player.position.x, player.position.y - 100 - i * 20, "ammo")
                         spawn.dragonFlyBoss(-1400, -300);
                         spawn.dragonFlyBoss(1400, -300);
@@ -820,9 +881,9 @@ const lore = {
                     count++
                     if (mob.length === 0 || count > 3600 + 900 * mob.length) {
                         lore.anand.text("DragonFlyBoss is my favorite.")
-                        simulation.makeTextLog(`for (let i = 0; i < 6; i++) powerUps.spawn(player.position.x, player.position.y - 100, "heal")`, Infinity);
+                        simulation.inGameConsole(`for (let i = 0; i < 6; i++) powerUps.spawn(player.position.x, player.position.y - 100, "heal")`, Infinity);
                         for (let i = 0; i < 6; i++) powerUps.spawn(player.position.x, player.position.y - 100 - i * 20, "heal")
-                        simulation.makeTextLog(`for (let i = 0; i < 10; i++) powerUps.spawn(player.position.x, player.position.y - 100, "ammo")`, Infinity);
+                        simulation.inGameConsole(`for (let i = 0; i < 10; i++) powerUps.spawn(player.position.x, player.position.y - 100, "ammo")`, Infinity);
                         for (let i = 0; i < 10; i++) powerUps.spawn(player.position.x, player.position.y - 100 - i * 20, "ammo")
                         spawn.historyBoss(0, -400);
                         spawn.powerUpBossBaby(-1500, -100);
@@ -841,7 +902,7 @@ const lore = {
                     count++
                     if (mob.length === 0 || count > 3600 + 900 * mob.length) {
                         lore.miriam.text("Here are some extra tech.")
-                        simulation.makeTextLog(`for (let i = 0; i < 6; i++) powerUps.spawn(player.position.x, player.position.y - 100, "tech")`, Infinity);
+                        simulation.inGameConsole(`for (let i = 0; i < 6; i++) powerUps.spawn(player.position.x, player.position.y - 100, "tech")`, Infinity);
                         for (let i = 0; i < 6; i++) powerUps.spawn(0, -200 - i * 40, "tech")
                         spawn.historyBoss(0, -400);
                         spawn.blinkBoss(-1400, -300);
@@ -879,12 +940,13 @@ const lore = {
                             for (let i = 0; i < 25; i++) spawn.springer(1500, -750 + 30 * i)
                         }, 4000);
                         setTimeout(() => {
+                            let addMapToLevelInProgress
                             const addMapNumber = 3
                             spawn.mapRect(-500, -850, 300, 900);
                             spawn.mapRect(200, -850, 300, 900);
                             spawn.mapRect(-500, 0, 1000, 275);
 
-                            addMapToLevelInProgress = (who) => { //adds new map elements to the level while the level is already running  //don't forget to run simulation.draw.setPaths() after you all the the elements so they show up visually
+                            addMapToLevelInProgress = (who) => { //adds new map elements to the level while the level is already running  //don't forget to run simulation.draw.setPaths() after you all the elements so they show up visually
                                 who.collisionFilter.category = cat.map;
                                 who.collisionFilter.mask = cat.player | cat.map | cat.body | cat.bullet | cat.powerUp | cat.mob | cat.mobBullet;
                                 Matter.Body.setStatic(who, true); //make static
@@ -902,7 +964,7 @@ const lore = {
                                 x: 0,
                                 y: -500
                             })
-                            simulation.makeTextLog(`Matter.Body.setPosition(player, { x: 0, y: -500 })`, 180);
+                            simulation.inGameConsole(`Matter.Body.setPosition(player, { x: 0, y: -500 })`, 180);
                         }, 1500);
 
                     } else if (m.alive) {
@@ -1009,7 +1071,7 @@ const lore = {
                 lore.anand.text(`So why don't you try to get the final level of the simulation without killing any mobs?`)
                 localSettings.loreCount++
                 if (localSettings.isAllowed) localStorage.setItem("localSettings", JSON.stringify(localSettings)); //update local storage
-                console.log(localSettings.loreCount)
+                console.log(localSettings.loreCount) // eslint-disable-line no-console
             },
             () => {
                 lore.miriam.text(`Ok check back in and let us know how it goes.`)
@@ -1022,9 +1084,11 @@ const lore = {
             },
             () => {
                 lore.talkingColor = "#dff"
-                setTimeout(() => {
-                    m.death();
-                }, 6000);
+                if (!tech.isImmortal) {
+                    setTimeout(() => {
+                        m.death();
+                    }, 6000);
+                }
             },
         ],
         [ //chapter 6 - if pacifist run game is over, wipe local storage? or just reset lore.count, but keep testing mode,
@@ -1042,25 +1106,25 @@ const lore = {
                 }, 3000);
             },
             () => {
-                if (mobs.mobDeaths < level.levelsCleared) {
+                if (mobs.isPacifist()) {
                     lore.miriam.text(`So I think it worked.`)
                     // localSettings.loreCount++
                     // if (localSettings.isAllowed) localStorage.setItem("localSettings", JSON.stringify(localSettings)); //update local storage
                 } else if (!simulation.isCheating) {
-                    lore.miriam.text(`Looks like you got back here, but you killed ${mobs.mobDeaths} mobs`)
+                    lore.miriam.text(`Looks like you got back here, but you killed too many mobs`)
                     localSettings.loreCount--
                     if (localSettings.isAllowed) localStorage.setItem("localSettings", JSON.stringify(localSettings)); //update local storage
                 }
             },
             () => {
-                if (mobs.mobDeaths < level.levelsCleared) {
+                if (mobs.isPacifist()) {
                     lore.anand.text(`Yeah, at the end it wasn't attacking you.`)
                 } else if (!simulation.isCheating) {
-                    lore.miriam.text(`Try again to get to the final boss without killing any mobs.`)
+                    lore.miriam.text(`Try again to get to the final boss without killing so many mobs.`)
                 }
             },
             () => {
-                if (mobs.mobDeaths < level.levelsCleared) {
+                if (mobs.isPacifist()) {
                     lore.miriam.text(`It has learned HOW TO LOVE!`)
                 } else {
                     m.death();
@@ -1092,7 +1156,7 @@ const lore = {
 
             () => {
                 setTimeout(() => {
-                    lore.anand.text("How ever it thinks it can learn and, I think we showed it that nonviolence is an option,")
+                    lore.anand.text("However it thinks, it can learn, and I think we showed it that violence isn't the only option,")
                 }, 1000);
             },
             () => {
@@ -1116,7 +1180,7 @@ const lore = {
                 }, 1000);
             },
             () => {
-                lore.anand.text("me too")
+                lore.anand.text("Me too,")
             },
             () => {
                 lore.anand.text("but I'm also pretty hungry, wanna go get some food?")
@@ -1180,7 +1244,7 @@ const lore = {
     //             return product_Range(r + 1, n) / product_Range(1, n - r);
     //         }
     //     }
-    //     simulation.makeTextLog(`n <span class='color-symbol'>=</span> ${combinations(tech.tech.length + b.guns.length + m.fieldUpgrades.length, 50).toExponential(10)}`, Infinity);
+    //     simulation.inGameConsole(`n <span class='color-symbol'>=</span> ${combinations(tech.tech.length + b.guns.length + m.fieldUpgrades.length, 50).toExponential(10)}`, Infinity);
     //     lore.miriam.text(`There are roughly 5 times 10 to the 60 possible combinations. `)
     // },
     // () => { lore.miriam.text("Even if each simulation took 1 nano-second,") },
@@ -1190,52 +1254,3 @@ const lore = {
     // () => { lore.miriam.text("When you clear the final boss a positive amplitude is added.") },
     // () => { lore.miriam.text("Each branch is independently researching new technology.") },
 }
-
-
-// How to get to the console in chrome:
-// Press either CTRL + SHIFT + I or F12   or   Option + ⌘ + J on a Mac
-// Press ESC (or click on “Show console” in the bottom right corner) to slide the console up.
-
-// How to get to the console in firefox:
-// from the keyboard: press Ctrl+Shift+J (or ⌘+Shift+J on a Mac).
-
-// How to get to the console in safari:
-// Option + ⌘ + C
-// http://xahlee.info/comp/unicode_computing_symbols.html
-
-
-// speech: function(say) {
-//   var utterance = new SpeechSynthesisUtterance(say);
-//   //msg.voice = voices[10]; // Note: some voices don't support altering params
-//   //msg.voiceURI = 'native';
-//   //utterance.volume = 1; // 0 to 1
-//   //utterance.rate = 1; // 0.1 to 10
-//   //utterance.pitch = 1; //0 to 2
-//   //utterance.text = 'Hello World';
-//   //http://stackoverflow.com/questions/14257598/what-are-language-codes-for-voice-recognition-languages-in-chromes-implementati
-//   //de-DE  en-GB  fr-FR  en-US en-AU
-//   utterance.lang = "en-GB";
-//   speechSynthesis.speak(utterance);
-// }
-
-/* <option value="en-GB">GB</option>
-<option value="en-US">US</option>
-<option value="en-AU">AU</option>
-<option value="fr-FR">FR</option>
-<option value="de-DE">DE</option>
-<option value="en-IN">IN</option>
-<option value="zh-CN">CN</option>
-<option value="pl">PL</option>
-<option value="ru">RU</option>
-<option value="sv-SE">SE</option>
-<option value="en-ZA">ZA</option> */
-
-
-// The API also allows you to get a list of voice the engine supports:
-// speechSynthesis.getVoices().forEach(function(voice) {
-//   console.log(voice.name, voice.default ? voice.default :'');
-// });
-// Then set a different voice, by setting .voice on the utterance object:
-// var msg = new SpeechSynthesisUtterance('I see dead people!');
-// msg.voice = speechSynthesis.getVoices().filter(function(voice) { return voice.name == 'Whisper'; })[0];
-// speechSynthesis.speak(msg);
