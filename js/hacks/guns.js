@@ -88,7 +88,7 @@ b.guns.push({
 	name: "grenade blaster", //2
 	// description: `fire <strong>3</strong> balls in a wide arc<br>balls <strong>bounce</strong> with no momentum loss<br><strong>9</strong> balls per ${powerUps.orb.ammo()}`,
 	descriptionFunction() {
-		return `fire 5 <strong>bouncy</strong> projectiles<br><strong class='color-e'>explodes</strong> on <strong>contact</strong> or after one second<br>doesn't use <strong>ammo</strong>`
+		return `fire 10 <strong>bouncy</strong> projectiles<br><strong class='color-e'>explodes</strong> on <strong>contact</strong> or after one second<br>doesn't use <strong>ammo</strong>`
 	},
 	ammo: 0,
 	ammoPack: Infinity,
@@ -129,7 +129,7 @@ b.guns.push({
 	fire() {
 		m.fireCDcycle = m.cycle + Math.floor(1 * b.fireCDscale);// cool down
 		//m.fireCDcycle /= 5
-		var SPREAD = 0.2
+		var SPREAD = 0.03
 		//SPREAD *= 10
 		var num = 3 + Math.floor(tech.extraSuperBalls * Math.random())
 		num = 10;
@@ -138,7 +138,8 @@ b.guns.push({
 		for (let i = 0; i < num; i++) {
 			// dot product of view vector and velocity
 			let viewV = {x: Math.cos(dir), y: Math.sin(dir)}
-			b.flame(9.3 + (player.velocity.x * viewV.x + player.velocity.y * viewV.y), dir, {
+			let dot = (player.velocity.x * viewV.x + player.velocity.y * viewV.y);
+			b.flame(9.3/* + dot*/, dir, {
 				x: m.pos.x + 30 * Math.cos(dir),
 				y: m.pos.y + 30 * Math.sin(dir)
 			})
@@ -163,12 +164,14 @@ b.flame = function (speed = 0, dir = m.angle + Math.PI * 2 * Math.random(), wher
         restitution: 0,
 		lookFrequency: 14 + Math.floor(8 * Math.random()),
 		dmg: 0.3,
-		inertia: 100,
+		immuneList: [],
+		// inertia: 100,
+		inertia: Infinity,
         endCycle: simulation.cycle + 30,
         classType: "bullet",
         collisionFilter: {
             category: cat.bullet,
-            mask: cat.map | cat.body | cat.mob | cat.mobBullet | cat.mobShield // self collide
+            mask: 0//cat.map | cat.body | cat.mob | cat.mobBullet | cat.mobShield // self collide
         },
         minDmgSpeed: 0,
         lockedOn: null,
@@ -182,7 +185,13 @@ b.flame = function (speed = 0, dir = m.angle + Math.PI * 2 * Math.random(), wher
 			ctx.arc(this.position.x, this.position.y, 11 * SCALE, 0, 2 * Math.PI);
 			ctx.fillStyle = "rgba(255, 155, 0, 0.5)";
 			ctx.fill();
-			this.torque += this.inertia * this.spin
+			// this.torque += this.inertia * this.spin
+			for (i of Matter.Query.collides(this, mob)) {
+				if (i.bodyA && i.bodyA.mob && !this.immuneList.includes(i.bodyA.id)) {
+					this.immuneList.push(i.bodyA.id);
+					i.bodyA.damage(this.dmg * m.dmgScale);
+				}
+			}
         }
 	})
 	bullet[me].noDraw = true;
@@ -338,7 +347,7 @@ b.guns.push({
 			this.canHeal = false;
 			m.addHealth(m.maxHealth)
 			window.setTimeout(function(){
-				b.guns[16].canHeal = true;
+				b.guns[17].canHeal = true;
 			}, 10000 / (simulation.difficultyMode))
 			simulation.drawList.push({ //add dmg to draw queue
 				x: where.x,
@@ -375,6 +384,7 @@ b.guns.push({
 		}, 200);
 	}
 })
+
 b.guns.push({
 	name: "heal",
 	descriptionFunction: () => "heal",
@@ -387,6 +397,25 @@ b.guns.push({
 		m.addHealth(0.01)
 	}
 })
+
+b.nextLevelTimeout = true;
+
+b.guns.push({
+	name: "skip level",
+	descriptionFunction: () => "1s cooldown",
+	ammo: 0,
+	ammoPack: Infinity,
+	have: false,
+	do() { },
+	fire() {
+		if (b.nextLevelTimeout) {
+			b.nextLevelTimeout = false;
+			level.nextLevel();
+			window.setTimeout(() => { b.nextLevelTimeout = true }, 1000);
+		}
+	}
+})
+
 b.guns.push({
 	name: "op",
 	descriptionFunction: () => "teleport to mouse and kill everything around you",
