@@ -1,3 +1,4 @@
+"use strict";
 let oldGunCheck = tech.haveGunCheck;
 tech.haveGunCheck = (name, needActive = true) => {
   if (name == "grenades") return oldGunCheck("grenades", needActive) || oldGunCheck("grenade blaster", needActive)
@@ -9,9 +10,9 @@ let healingInterval = null;
 tech.regen = false;
 tech.hydrogen = false
 
-tech.tech.splice(1, 0, {
+tech.tech.splice(0, 0, {
 	name: "nuclear energy",
-	description: "<strong>Infinite</strong> <strong class='color-f'>energy</strong><br><strong>+1000000%</strong> <strong class='color-d'>damage</strong>",
+	description: "<strong>Infinite</strong> <strong class='energy'>energy</strong><br><strong>+1000000%</strong> <strong class='color-d'>damage</strong>",
 	maxCount: 1,
 	count: 0,
 	frequency: 1,
@@ -32,12 +33,18 @@ tech.tech.splice(1, 0, {
 			get: () => {return m.maxEnergy},
 			set: () => {}
 		})
-		tech.damage *= this.damage
+		m.damageDone *= this.damage
 		//q=m.defense;
 		//m.defense=1
 	},
 	remove() {
-		if (this.count) tech.damage /= this.damage
+		if (this.count) m.damageDone /= this.damage
+		Object.defineProperty(m, "energy", {
+		    value: m.maxEnergy,
+		    writable: true,
+		    enumerable: true,
+		    configurable: true
+		});
 		// m.regenEnergy = m.regenEnergyDefault
 		//m.defense=q
 		// tech.isDamageAfterKillNoRegen = false;
@@ -46,7 +53,9 @@ tech.tech.splice(1, 0, {
 
 tech.tech.push({
 	name: "hydrogen gas",
-	description: "<strong>flamethrower</strong> uses <strong class='color-worm'>hydrogen</strong> from the air to create infinite fire",
+	descriptionFunction() {
+		return "<strong>flamethrower</strong> uses <strong class='color-worm'>hydrogen</strong> from the air to create infinite fire"
+	},
 	isGunTech: true,
 	maxCount: 1,
 	count: 0,
@@ -58,17 +67,19 @@ tech.tech.push({
 	requires: "flamethrower",
 	effect() {
 		tech.hydrogen = true;
+  		b.guns[14].recordedAmmoPack = b.guns[14].ammoPack
 		b.guns[14].ammoPack = Infinity
-	    b.guns[14].recordedAmmo = b.guns[i].ammo
+	    b.guns[14].recordedAmmo = b.guns[14].ammo
 		b.guns[14].ammo = Infinity
 		simulation.updateGunHUD();
 	},
 	remove() {
 	 	if (tech.hydrogen) {
             tech.hydrogen = false;
-            b.guns[14].ammoPack = b.guns[14].defaultAmmoPack;
+            b.guns[14].ammoPack = b.guns[14].recordedAmmoPack || b.guns[14].defaultAmmoPack;
             if (b.guns[14].recordedAmmo) b.guns[14].ammo = b.guns[14].recordedAmmo
             simulation.updateGunHUD();
+     		if (this.count) requestAnimationFrame(() => { simulation.updateGunHUD(); });
         }
         tech.hydrogen = false;
         if (b.guns[14].ammo === Infinity) b.guns[14].ammo = 0
@@ -95,7 +106,7 @@ tech.tech.push({
 	}
 })
 
-tech.tech.splice(10, 0, {
+tech.tech.splice(26, 0, {
 	name: "natural regeneration",
 	description: "they have it in <strong>Minecraft</strong>, now they have it in <strong>n-gon</strong><br>Regenerate <strong>5%</strong> of your <strong class='color-h'>health</strong> every second",
 	maxCount: 1,
@@ -119,7 +130,8 @@ tech.tech.splice(10, 0, {
 		tech.regen = false;
 	}
 })
-tech.tech.splice(10, 0, {
+
+tech.tech.splice(27, 0, {
 	name: "supernatural regeneration",
 	description: "Regenerate <strong>50%</strong> of your <strong class='color-h'>health</strong> every second",
 	maxCount: 1,
@@ -143,3 +155,5 @@ tech.tech.splice(10, 0, {
 		tech.regen = false;
 	}
 })
+
+tech.defaultOrder = tech.tech.slice();

@@ -3,10 +3,11 @@ b.guns.push({
 	// description: `fire <strong>3</strong> balls in a wide arc<br>balls <strong>bounce</strong> with no momentum loss<br><strong>9</strong> balls per ${powerUps.orb.ammo()}`,
 	descriptionFunction() {
 		// return `fire <strong>3</strong> small balls<br><strong>${this.ammoPack.toFixed(0)}</strong> balls per ${powerUps.orb.ammo()}`
-		return `fire <strong class='color-dup' style='letter-spacing: 4px;'>blaster</strong><br><br>doesn't use <strong>ammo</strong>`
+		return `fire <strong class='color-dup' style='letter-spacing: 4px;'>blaster</strong><br><br>costs 0 <strong class='color-ammo'>ammo</strong>`
 	},
 	ammo: 0,
 	ammoPack: Infinity,
+	defaultAmmoPack: Infinity,
 	have: false,
 	// num: 5,
 	do() { },
@@ -42,7 +43,7 @@ b.blaster = (where, angle, velocity, radius) => {
 	Composite.add(engine.world, bullet[me]); //add bullet to world
 	Matter.Body.setVelocity(bullet[me], velocity);
 	bullet[me].calcDensity = () => 0.0007 + 0.00055 * tech.isSuperHarm + 0.0004 * tech.isBulletTeleport
-	Matter.Body.setDensity(bullet[me], bullet[me].calcDensity());
+	// Matter.Body.setDensity(bullet[me], bullet[me].calcDensity());
 	bullet[me].endCycle = simulation.cycle + Math.floor(90 + 30 * Math.random());
 	bullet[me].minDmgSpeed = 0;
 	bullet[me].restitution = 0;
@@ -88,10 +89,11 @@ b.guns.push({
 	name: "grenade blaster", //2
 	// description: `fire <strong>3</strong> balls in a wide arc<br>balls <strong>bounce</strong> with no momentum loss<br><strong>9</strong> balls per ${powerUps.orb.ammo()}`,
 	descriptionFunction() {
-		return `fire 10 <strong>bouncy</strong> projectiles<br><strong class='color-e'>explodes</strong> on <strong>contact</strong> or after one second<br>doesn't use <strong>ammo</strong>`
+		return `fire 10 <strong>bouncy</strong> projectiles<br><strong class='explode'>explodes</strong> on <strong>contact</strong> or after <strong>1.3</strong> seconds<br>costs 0 <strong class='color-ammo'>ammo</strong>`
 	},
 	ammo: 0,
 	ammoPack: Infinity,
+	defaultAmmoPack: Infinity,
 	have: false,
 	// num: 5,
 	do() { },
@@ -118,7 +120,7 @@ b.guns.push({
 b.guns.push({
 	name: "flamethrower", //2
 	descriptionFunction() {
-		return `<strong class='color-e'>LET THEM BURN</strong><br><strong>${this.ammoPack.toFixed(0)}</strong> flames per ${powerUps.orb.ammo()}`
+		return `<strong class='explode'>LET THEM BURN</strong><br><strong>${this.ammoPack.toFixed(0)}</strong> flames per ${powerUps.orb.ammo()}`
 	},
 	ammo: 0,
 	ammoPack: 100,
@@ -229,6 +231,7 @@ b.guns.push({
 	descriptionFunction: () => "apply boost",
 	ammo: 0,
 	ammoPack: Infinity,
+	defaultAmmoPack: Infinity,
 	have: false,
 	do: () => { },
 	fire() {
@@ -241,6 +244,7 @@ b.guns.push({
 	descriptionFunction: () =>"teleport to mouse cursor",
 	ammo: 0,
 	ammoPack: Infinity,
+	defaultAmmoPack: Infinity,
 	have: false,
 	do() { },
 	fire() {
@@ -255,6 +259,7 @@ b.guns.push({
 	descriptionFunction: () => "hyperion from hypixel skyblock",
 	ammo: 0,
 	ammoPack: Infinity,
+	defaultAmmoPack: Infinity,
 	have: false,
 	// num: 5,
 	canHeal: true,
@@ -365,6 +370,7 @@ b.guns.push({
 	descriptionFunction: () => "randomly kill half of the alive mobs",
 	ammo: 0,
 	ammoPack: Infinity,
+	defaultAmmoPack: Infinity,
 	have: false,
 	do() { },
 	fire() {
@@ -376,12 +382,12 @@ b.guns.push({
 			if (!indices.includes(index)) indices.push(index);
 		}
 		for (let i of indices) mob[i].damage(Infinity, true)
-		setTimeout(() => {
-			for (let i of indices) mob[i].damage(Infinity, true)
-		}, 100);
-		setTimeout(() => {
-			for (let i of indices) mob[i].damage(Infinity, true)
-		}, 200);
+		// setTimeout(() => {
+		// 	for (let i of indices) mob[i].damage(Infinity, true)
+		// }, 100);
+		// setTimeout(() => {
+		// 	for (let i of indices) mob[i].damage(Infinity, true)
+		// }, 200);
 	}
 })
 
@@ -390,6 +396,7 @@ b.guns.push({
 	descriptionFunction: () => "heal",
 	ammo: 0,
 	ammoPack: Infinity,
+	defaultAmmoPack: Infinity,
 	have: false,
 	do() { },
 	fire() {
@@ -405,6 +412,7 @@ b.guns.push({
 	descriptionFunction: () => "1s cooldown",
 	ammo: 0,
 	ammoPack: Infinity,
+	defaultAmmoPack: Infinity,
 	have: false,
 	do() { },
 	fire() {
@@ -421,6 +429,7 @@ b.guns.push({
 	descriptionFunction: () => "teleport to mouse and kill everything around you",
 	ammo: 0,
 	ammoPack: Infinity,
+	defaultAmmoPack: Infinity,
 	have: false,
 	do() { },
 	fire() {
