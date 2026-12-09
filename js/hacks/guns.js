@@ -409,17 +409,32 @@ b.nextLevelTimeout = true;
 
 b.guns.push({
 	name: "skip level",
-	descriptionFunction: () => "1s cooldown",
+	descriptionFunction() {
+		return `<strong>${this.uses}</strong> uses`
+	},
 	ammo: 0,
-	ammoPack: Infinity,
-	defaultAmmoPack: Infinity,
+	ammoPack: 0,
+	defaultAmmoPack: 0,
 	have: false,
-	do() { },
+	uses: 5,
+	do() {
+		if (this.ammo != this.uses) {
+			this.ammo = this.uses;
+			simulation.updateGunHUD();
+		}
+		if (this.have && this.uses <= 0) {
+			b.removeGun("skip level");
+		}
+	},
 	fire() {
 		if (b.nextLevelTimeout) {
+			this.uses--;
 			b.nextLevelTimeout = false;
 			level.nextLevel();
 			window.setTimeout(() => { b.nextLevelTimeout = true }, 1000);
+		}
+		else {
+			this.ammo++;
 		}
 	}
 })
