@@ -12,7 +12,7 @@ tech.hydrogen = false
 
 tech.tech.splice(0, 0, {
 	name: "nuclear energy",
-	description: "<strong>Infinite</strong> <strong class='energy'>energy</strong><br><strong>+1000000%</strong> <strong class='color-d'>damage</strong>",
+	description: "<strong>Infinite</strong> <strong class='energy' data-help='energy'>energy</strong><br><strong>+1000000%</strong> <strong class='color-d' data-help='damage'>damage</strong>",
 	maxCount: 1,
 	count: 0,
 	frequency: 1,
@@ -54,7 +54,7 @@ tech.tech.splice(0, 0, {
 tech.tech.push({
 	name: "hydrogen gas",
 	descriptionFunction() {
-		return "<strong>flamethrower</strong> uses <strong class='color-worm'>hydrogen</strong> from the air to create infinite fire"
+		return "<strong>flamethrower</strong> uses <strong class='color-worm'>hydrogen</strong> from the air<br>to create infinite fire"
 	},
 	isGunTech: true,
 	maxCount: 1,
@@ -88,7 +88,7 @@ tech.tech.push({
 
 tech.tech.push({
 	name: "machine gun",
-	description: "5x <strong><em>fire rate</em></strong> on <strong class='color-dup' style='letter-spacing: 4px;'>blaster</strong>",
+	description: "5x <strong><span class='color-fire-rate' data-help='fire-rate'>fire rate</span></strong> on <strong class='color-dup' data-help='blaster' style='letter-spacing: 4px;'>blaster</strong>",
 	isGunTech: true,
 	maxCount: 1,
 	count: 0,
@@ -108,7 +108,7 @@ tech.tech.push({
 
 tech.tech.splice(26, 0, {
 	name: "natural regeneration",
-	description: "they have it in <strong>Minecraft</strong>, now they have it in <strong>n-gon</strong><br>Regenerate <strong>5%</strong> of your <strong class='color-h'>health</strong> every second",
+	description: "they have it in <strong>Minecraft</strong>, now they have it in <strong>n-gon</strong><br>Regenerate <strong>5%</strong> of your <strong class='color-h' data-help='health'>health</strong> every second",
 	maxCount: 1,
 	count: 0,
 	frequency: 1,
@@ -133,7 +133,7 @@ tech.tech.splice(26, 0, {
 
 tech.tech.splice(27, 0, {
 	name: "supernatural regeneration",
-	description: "Regenerate <strong>50%</strong> of your <strong class='color-h'>health</strong> every second",
+	description: "Regenerate <strong>50%</strong> of your <strong class='color-h' data-help='health'>health</strong> every second",
 	maxCount: 1,
 	count: 0,
 	frequency: 0.1,

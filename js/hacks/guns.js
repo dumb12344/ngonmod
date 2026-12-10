@@ -3,7 +3,7 @@ b.guns.push({
 	// description: `fire <strong>3</strong> balls in a wide arc<br>balls <strong>bounce</strong> with no momentum loss<br><strong>9</strong> balls per ${powerUps.orb.ammo()}`,
 	descriptionFunction() {
 		// return `fire <strong>3</strong> small balls<br><strong>${this.ammoPack.toFixed(0)}</strong> balls per ${powerUps.orb.ammo()}`
-		return `fire <strong class='color-dup' style='letter-spacing: 4px;'>blaster</strong><br><br>costs 0 <strong class='color-ammo'>ammo</strong>`
+		return `fire <strong class='color-dup' data-help='blaster' style='letter-spacing: 4px;'>blaster</strong><br><br>costs 0 <strong class='color-ammo'>ammo</strong>`
 	},
 	ammo: 0,
 	ammoPack: Infinity,
@@ -89,7 +89,7 @@ b.guns.push({
 	name: "grenade blaster", //2
 	// description: `fire <strong>3</strong> balls in a wide arc<br>balls <strong>bounce</strong> with no momentum loss<br><strong>9</strong> balls per ${powerUps.orb.ammo()}`,
 	descriptionFunction() {
-		return `fire 10 <strong>bouncy</strong> projectiles<br><strong class='explode'>explodes</strong> on <strong>contact</strong> or after <strong>1.3</strong> seconds<br>costs 0 <strong class='color-ammo'>ammo</strong>`
+		return `fire 10 <strong>bouncy</strong> projectiles<br><strong class='explode' data-help='explode'>explodes</strong> on <strong>contact</strong> or after <strong>1.3</strong> seconds<br>costs 0 <strong class='color-ammo'>ammo</strong>`
 	},
 	ammo: 0,
 	ammoPack: Infinity,
@@ -228,7 +228,7 @@ b.bulletDraw = function() {
 
 b.guns.push({
 	name: "boost",
-	descriptionFunction: () => "apply boost",
+	descriptionFunction: () => `apply ${powerUps.orb.boost()}`,
 	ammo: 0,
 	ammoPack: Infinity,
 	defaultAmmoPack: Infinity,
@@ -241,14 +241,13 @@ b.guns.push({
 
 b.guns.push({
 	name: "aotv",
-	descriptionFunction: () =>"teleport to mouse cursor",
+	descriptionFunction: () => "teleport to mouse cursor",
 	ammo: 0,
 	ammoPack: Infinity,
 	defaultAmmoPack: Infinity,
 	have: false,
 	do() { },
 	fire() {
-		//m.fireCDcycle = m.cycle + Math.floor((m.crouch ? 10 : 5) * b.fireCDscale);// cool down
 		Matter.Body.setPosition(player, simulation.mouseInGame);
 	}
 })
